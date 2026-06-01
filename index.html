@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'Appartement CSS — position: static / relative / absolute / sticky / fixed</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #F0EDE8;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      color: #1a1a1a;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 6px; }
+    header h1 span { color: #534AB7; }
+    header p { font-size: 14px; color: #666; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .tab {
+      padding: 8px 20px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      border: 1px solid #ddd; background: #fff;
+      color: #555; cursor: pointer; transition: all .15s;
+      font-family: 'Courier New', monospace;
+    }
+    .tab:hover { border-color: #aaa; }
+    .tab.active { background: #1a1a1a; color: #fff; border-color: transparent; }
+    .tab.t-static   { --ac: #534AB7; }
+    .tab.t-relative { --ac: #0F6E56; }
+    .tab.t-absolute { --ac: #993C1D; }
+    .tab.t-sticky   { --ac: #854F0B; }
+    .tab.t-fixed    { --ac: #993556; }
+    .tab.active.t-static   { background: #534AB7; }
+    .tab.active.t-relative { background: #0F6E56; }
+    .tab.active.t-absolute { background: #993C1D; }
+    .tab.active.t-sticky   { background: #854F0B; }
+    .tab.active.t-fixed    { background: #993556; }
+
+    /* PLAY BUTTON */
+    .play-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      border: 1px solid #ccc; background: #fff; color: #1a1a1a;
+      cursor: pointer; margin-bottom: 1rem; transition: all .15s;
+    }
+    .play-btn:hover { background: #f5f5f5; border-color: #aaa; }
+    .play-btn svg { width: 16px; height: 16px; }
+
+    /* STAGE */
+    .stage-wrap {
+      border: 1px solid #ddd; border-radius: 14px;
+      overflow: hidden; margin-bottom: 1.25rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    }
+    .win-frame {
+      height: 28px; background: #f0f0f0; border-bottom: 1px solid #e0e0e0;
+      display: flex; align-items: center; padding: 0 12px;
+      font-size: 11px; color: #888; font-family: 'Courier New', monospace;
+    }
+    .win-dots { display: flex; gap: 5px; margin-right: 10px; }
+    .win-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    .room {
+      position: relative; height: 280px; overflow: hidden;
+      background:
+        repeating-linear-gradient(0deg, transparent, transparent 29px, rgba(0,0,0,0.04) 29px, rgba(0,0,0,0.04) 30px),
+        repeating-linear-gradient(90deg, transparent, transparent 29px, rgba(0,0,0,0.04) 29px, rgba(0,0,0,0.04) 30px);
+      background-color: #FAFAF8;
+    }
+
+    #step-label {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; color: #666; font-family: 'Courier New', monospace;
+      background: rgba(255,255,255,0.92); padding: 3px 10px; border-radius: 12px;
+      border: 1px solid #e0e0e0; white-space: nowrap; max-width: 90%;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* MEUBLES */
+    .meuble {
+      position: absolute; border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; font-family: 'Courier New', monospace;
+      user-select: none;
+    }
+    .m-static   { background: #EEEDFE; border: 1.5px solid #7F77DD; color: #3C3489; }
+    .m-relative { background: #E1F5EE; border: 1.5px solid #1D9E75; color: #085041; }
+    .m-absolute { background: #FAECE7; border: 1.5px solid #D85A30; color: #4A1B0C; }
+    .m-sticky   { background: #FAEEDA; border: 1.5px solid #BA7517; color: #412402; }
+    .m-fixed    { background: #FBEAF0; border: 1.5px solid #D4537E; color: #4B1528; }
+    .ghost-box {
+      position: absolute; border-radius: 7px; border: 1.5px dashed #7F77DD;
+      background: rgba(127,119,221,0.06); pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; color: #7F77DD; font-family: 'Courier New', monospace;
+    }
+
+    /* INFO */
+    .info-box {
+      background: #fff; border: 1px solid #e8e8e8; border-radius: 12px;
+      padding: 14px 18px; font-size: 14px; line-height: 1.75;
+      color: #444; margin-bottom: 1rem;
+      border-left: 4px solid #ccc;
+    }
+    .info-box.c-static   { border-left-color: #534AB7; }
+    .info-box.c-relative { border-left-color: #0F6E56; }
+    .info-box.c-absolute { border-left-color: #993C1D; }
+    .info-box.c-sticky   { border-left-color: #854F0B; }
+    .info-box.c-fixed    { border-left-color: #993556; }
+    .info-box strong { font-weight: 700; color: #1a1a1a; }
+    .info-box code {
+      font-family: 'Courier New', monospace; font-size: 12px;
+      background: #f4f4f4; padding: 1px 6px; border-radius: 4px; color: #333;
+    }
+
+    .rule-box {
+      background: #1E1B2E; color: #C8C3F4;
+      border-radius: 12px; padding: 14px 18px;
+      font-family: 'Courier New', monospace; font-size: 13px; line-height: 2;
+    }
+    .kw  { color: #9D8FF0; }
+    .val { color: #63D4A8; }
+    .cmt { color: #554F80; }
+
+    /* LEGEND */
+    .legend {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      justify-content: center; margin-bottom: 1.75rem;
+    }
+    .leg { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #555;
+      background: #fff; border-radius: 20px; padding: 5px 14px; border: 1px solid #e8e8e8; }
+    .leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 2.5rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>L'<span>Appartement</span> CSS</h1>
+    <p>Comprends <code>position</code> : static / relative / absolute / sticky / fixed — avec animations</p>
+  </header>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#534AB7"></div> static</div>
+    <div class="leg"><div class="leg-dot" style="background:#0F6E56"></div> relative</div>
+    <div class="leg"><div class="leg-dot" style="background:#993C1D"></div> absolute</div>
+    <div class="leg"><div class="leg-dot" style="background:#854F0B"></div> sticky</div>
+    <div class="leg"><div class="leg-dot" style="background:#993556"></div> fixed</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab t-static active"   onclick="show('static')">static</button>
+    <button class="tab t-relative"        onclick="show('relative')">relative</button>
+    <button class="tab t-absolute"        onclick="show('absolute')">absolute</button>
+    <button class="tab t-sticky"          onclick="show('sticky')">sticky</button>
+    <button class="tab t-fixed"           onclick="show('fixed')">fixed</button>
+  </div>
+
+  <button class="play-btn" id="play-btn" onclick="playAnim()">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    Lancer l'animation
+  </button>
+
+  <div class="stage-wrap">
+    <div class="win-frame" id="win-frame">
+      <div class="win-dots">
+        <div class="win-dot" style="background:#FF5F57"></div>
+        <div class="win-dot" style="background:#FFBD2E"></div>
+        <div class="win-dot" style="background:#28CA41"></div>
+      </div>
+      <span id="win-label">navigateur — viewport</span>
+    </div>
+    <div class="room" id="room">
+      <div id="scene"></div>
+      <div id="step-label"></div>
+    </div>
+  </div>
+
+  <div class="info-box c-static" id="info-box"></div>
+  <div class="rule-box" id="rule-box"></div>
+
+</div>
+
+<script>
+var current = 'static';
+var isPlaying = false;
+
+var INFOS = {
+  static: {
+    info: '<strong>position: static</strong> — Valeur par défaut de tous les éléments. Le meuble suit le flux normal de la page. Les propriétés <code>top</code>, <code>left</code>, <code>right</code>, <code>bottom</code> sont <strong>complètement ignorées</strong>.',
+    rule: '.meuble {\n  <span class="kw">position</span>: <span class="val">static</span>; <span class="cmt">/* défaut — top/left ignorés */</span>\n}'
+  },
+  relative: {
+    info: '<strong>position: relative</strong> — Le meuble reste dans le flux (sa place est <strong>réservée</strong> — le fantôme pointillé le montre), mais il se <strong>décale visuellement</strong> de sa position naturelle avec <code>top</code> et <code>left</code>.',
+    rule: '.meuble {\n  <span class="kw">position</span>: <span class="val">relative</span>;\n  <span class="kw">top</span>:  <span class="val">40px</span>;  <span class="cmt">/* décalage depuis position naturelle */</span>\n  <span class="kw">left</span>: <span class="val">50px</span>;\n}'
+  },
+  absolute: {
+    info: '<strong>position: absolute</strong> — Le meuble <strong>quitte le flux</strong> complètement : les autres éléments se referment comme s\'il n\'existait plus. Il se positionne depuis le <strong>premier parent positionné</strong> (ou la page entière).',
+    rule: '.meuble {\n  <span class="kw">position</span>: <span class="val">absolute</span>;\n  <span class="kw">top</span>:   <span class="val">20px</span>;  <span class="cmt">/* depuis le parent positionné */</span>\n  <span class="kw">right</span>: <span class="val">20px</span>;\n}'
+  },
+  sticky: {
+    info: '<strong>position: sticky</strong> — Comme <code>relative</code> au départ : le meuble défile normalement. Quand il atteint le seuil défini (<code>top: 28px</code>), il <strong>se colle au bord</strong> et y reste tant que son parent est visible.',
+    rule: '.meuble {\n  <span class="kw">position</span>: <span class="val">sticky</span>;\n  <span class="kw">top</span>: <span class="val">28px</span>; <span class="cmt">/* se colle ici lors du scroll */</span>\n}'
+  },
+  fixed: {
+    info: '<strong>position: fixed</strong> — Le meuble est ancré à la <strong>fenêtre du navigateur</strong>, pas à la page. Peu importe le scroll, il reste toujours au même endroit. Parfait pour une barre de navigation ou un bouton flottant.',
+    rule: '.meuble {\n  <span class="kw">position</span>: <span class="val">fixed</span>;\n  <span class="kw">top</span>:   <span class="val">0</span>;   <span class="cmt">/* ancré à la fenêtre */</span>\n  <span class="kw">right</span>: <span class="val">0</span>;\n}'
+  }
+};
+
+function setStep(txt) {
+  document.getElementById('step-label').textContent = txt;
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function ease(p) {
+  return p < 0.5 ? 2*p*p : -1+(4-2*p)*p;
+}
+
+function animEl(el, from, to, dur, delay, cb) {
+  setTimeout(function() {
+    var start = null;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var e = ease(p);
+      for (var k in from) {
+        if (k === 'opacity') el.style.opacity = lerp(from[k], to[k], e).toFixed(3);
+        else el.style[k] = Math.round(lerp(from[k], to[k], e)) + 'px';
+      }
+      if (p < 1) requestAnimationFrame(step);
+      else if (cb) cb();
+    }
+    requestAnimationFrame(step);
+  }, delay || 0);
+}
+
+var ANIMS = {
+
+  static: function() {
+    var s = document.getElementById('scene');
+    s.innerHTML = '';
+    var boxes = [
+      {l:40, t:55, w:140, h:48, lbl:'A — static', cls:'m-static'},
+      {l:40, t:118, w:180, h:48, lbl:'B — static', cls:'m-static'},
+      {l:40, t:181, w:115, h:48, lbl:'C — static', cls:'m-static'},
+    ];
+    var els = boxes.map(function(b) {
+      var d = document.createElement('div');
+      d.className = 'meuble ' + b.cls;
+      d.style.cssText = 'left:'+b.l+'px;top:'+b.t+'px;width:'+b.w+'px;height:'+b.h+'px;opacity:0';
+      d.textContent = b.lbl;
+      s.appendChild(d);
+      return d;
+    });
+    var badge = document.createElement('div');
+    badge.style.cssText = 'position:absolute;right:16px;top:55px;font-size:11px;font-family:Courier New,monospace;color:#534AB7;background:#EEEDFE;border:1px solid #AFA9EC;border-radius:6px;padding:6px 12px;line-height:1.8;opacity:0;text-align:right';
+    badge.innerHTML = 'top: 40px<br><span style="text-decoration:line-through;color:#AFA9EC">ignoré !</span>';
+    s.appendChild(badge);
+    setStep('① les éléments static suivent le flux normal');
+    els.forEach(function(el, i) { animEl(el, {opacity:0}, {opacity:1}, 380, i*220); });
+    animEl(badge, {opacity:0}, {opacity:1}, 400, 900);
+    setTimeout(function() { setStep('top / left / right / bottom → ignorés avec position: static'); }, 1200);
+  },
+
+  relative: function() {
+    var s = document.getElementById('scene');
+    s.innerHTML = '';
+    var natL=40, natT=118;
+    var dT=40, dL=50;
+
+    var a = document.createElement('div');
+    a.className = 'meuble m-static';
+    a.style.cssText = 'left:40px;top:55px;width:130px;height:48px';
+    a.textContent = 'A — static'; s.appendChild(a);
+
+    var ghost = document.createElement('div');
+    ghost.className = 'ghost-box';
+    ghost.style.cssText = 'left:'+natL+'px;top:'+natT+'px;width:170px;height:48px;opacity:0';
+    ghost.textContent = 'place réservée'; s.appendChild(ghost);
+
+    var b = document.createElement('div');
+    b.className = 'meuble m-relative';
+    b.style.cssText = 'left:'+natL+'px;top:'+natT+'px;width:170px;height:48px';
+    b.textContent = 'B — relative'; s.appendChild(b);
+
+    var c = document.createElement('div');
+    c.className = 'meuble m-static';
+    c.style.cssText = 'left:40px;top:181px;width:110px;height:48px';
+    c.textContent = 'C — static'; s.appendChild(c);
+
+    var arrow = document.createElement('svg');
+    arrow.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:0';
+    arrow.id = 'rel-svg'; s.appendChild(arrow);
+
+    setStep('① position naturelle dans le flux');
+    animEl(ghost, {opacity:0}, {opacity:1}, 400, 700);
+    setTimeout(function() { setStep('② le fantôme marque la place réservée'); }, 800);
+    setTimeout(function() {
+      setStep('③ B se décale : top:'+dT+'px  left:'+dL+'px');
+      var cx1=natL+85, cy1=natT+24, cx2=natL+dL+85, cy2=natT+dT+24;
+      arrow.innerHTML = '<defs><marker id="rh" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7" fill="none" stroke="#1D9E75" stroke-width="1.3"/></marker></defs>'
+        +'<line x1="'+cx1+'" y1="'+cy1+'" x2="'+cx2+'" y2="'+cy2+'" stroke="#1D9E75" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#rh)"/>'
+        +'<text x="'+((cx1+cx2)/2+6)+'" y="'+((cy1+cy2)/2-5)+'" font-size="10" fill="#1D9E75" font-family="Courier New">top:'+dT+'  left:'+dL+'</text>';
+      animEl(arrow, {opacity:0}, {opacity:1}, 300, 0);
+      animEl(b, {top:natT, left:natL}, {top:natT+dT, left:natL+dL}, 700, 0);
+    }, 1800);
+    setTimeout(function() { setStep('place réservée = les autres éléments ne bougent pas'); }, 2700);
+  },
+
+  absolute: function() {
+    var s = document.getElementById('scene');
+    s.innerHTML = '';
+    var aEl = document.createElement('div');
+    aEl.className = 'meuble m-static';
+    aEl.style.cssText = 'left:40px;top:55px;width:140px;height:48px';
+    aEl.textContent = 'A — static'; s.appendChild(aEl);
+
+    var bEl = document.createElement('div');
+    bEl.className = 'meuble m-absolute';
+    bEl.style.cssText = 'left:40px;top:118px;width:160px;height:48px';
+    bEl.textContent = 'B — absolute'; s.appendChild(bEl);
+
+    var cEl = document.createElement('div');
+    cEl.className = 'meuble m-static';
+    cEl.style.cssText = 'left:40px;top:181px;width:120px;height:48px';
+    cEl.textContent = 'C — static'; s.appendChild(cEl);
+
+    setStep('① trois éléments dans le flux normal');
+    setTimeout(function() {
+      setStep('② B passe en absolute — il décolle hors du flux');
+      animEl(bEl, {top:118, left:40}, {top:24, left:230}, 750, 0);
+    }, 1000);
+    setTimeout(function() {
+      setStep('③ A et C se referment — la place de B est libérée');
+      animEl(cEl, {top:181}, {top:118}, 600, 0);
+    }, 2000);
+    setTimeout(function() {
+      var svg = document.createElement('svg');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:0';
+      svg.innerHTML = '<defs><marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7" fill="none" stroke="#D85A30" stroke-width="1.3"/></marker></defs>'
+        +'<line x1="230" y1="48" x2="230" y2="26" stroke="#D85A30" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ah)"/>'
+        +'<line x1="2" y1="24" x2="230" y2="24" stroke="#D85A30" stroke-width="1.5" stroke-dasharray="4,3"/>'
+        +'<text x="4" y="20" font-size="10" fill="#D85A30" font-family="Courier New,monospace">top:24px</text>'
+        +'<text x="234" y="42" font-size="10" fill="#D85A30" font-family="Courier New,monospace">left:230px</text>';
+      s.appendChild(svg);
+      animEl(svg, {opacity:0}, {opacity:1}, 400, 0);
+      setStep('B positionné depuis le parent — les autres ne le voient plus');
+    }, 2800);
+  },
+
+  sticky: function() {
+    var s = document.getElementById('scene');
+    s.innerHTML = '';
+    document.getElementById('win-label').textContent = 'viewport  |  seuil sticky → top: 28px';
+
+    var labels  = ['En-tête du site', 'STICKY — barre de nav', 'Section 1', 'Section 2', 'Section 3', 'Section 4'];
+    var classes = ['m-static','m-sticky','m-static','m-static','m-static','m-static'];
+    var els = labels.map(function(lbl, i) {
+      var d = document.createElement('div');
+      d.className = 'meuble ' + classes[i];
+      d.style.cssText = 'left:20px;width:310px;height:40px;top:'+(30+i*54)+'px';
+      d.textContent = lbl;
+      s.appendChild(d);
+      return d;
+    });
+
+    var stickyEl = els[1];
+    var naturalTop = 30 + 54;
+    var threshold = 30;
+    var dur = 3200;
+    var maxScroll = 220;
+    var startTs = null;
+    var hasSnapped = false;
+
+    setStep('① la page va défiler — observez la barre sticky…');
+    setTimeout(function() {
+      function frame(ts) {
+        if (!isPlaying) return;
+        if (!startTs) startTs = ts;
+        var p = Math.min((ts - startTs) / dur, 1);
+        var sc = ease(p) * maxScroll;
+
+        els.forEach(function(el, i) {
+          if (i === 1) return;
+          var base = 30 + i*54;
+          var top = base - sc;
+          el.style.top = top + 'px';
+          el.style.opacity = (top < 28 || top > 260) ? '0.12' : '1';
+        });
+
+        var nat = naturalTop - sc;
+        stickyEl.style.top = Math.max(threshold, nat) + 'px';
+        if (nat <= threshold && !hasSnapped) {
+          hasSnapped = true;
+          stickyEl.style.boxShadow = '0 3px 10px rgba(186,117,23,0.25)';
+          setStep('collé ! top:28px — reste visible même en scrollant');
+        } else if (!hasSnapped) {
+          setStep('scroll : ' + Math.round(sc) + 'px — sticky suit encore le flux');
+        }
+        if (p < 1) requestAnimationFrame(frame);
+        else { setStep('sticky reste collé tant que le parent est dans le viewport'); stopAnim(); }
+      }
+      requestAnimationFrame(frame);
+    }, 700);
+  },
+
+  fixed: function() {
+    var s = document.getElementById('scene');
+    s.innerHTML = '';
+    document.getElementById('win-label').textContent = 'navigateur — viewport (fixed = ancré ici)';
+
+    var pageEls = [];
+    for (var i = 0; i < 7; i++) {
+      var d = document.createElement('div');
+      d.className = 'meuble m-static';
+      d.style.cssText = 'left:20px;top:'+(32+i*50)+'px;width:200px;height:40px';
+      d.textContent = 'Contenu page — ligne ' + (i+1);
+      s.appendChild(d);
+      pageEls.push(d);
+    }
+    var fixEl = document.createElement('div');
+    fixEl.className = 'meuble m-fixed';
+    fixEl.style.cssText = 'top:34px;right:12px;width:130px;height:38px;z-index:5;font-weight:700';
+    fixEl.textContent = 'FIXED — nav';
+    s.appendChild(fixEl);
+
+    var anchor = document.createElement('div');
+    anchor.style.cssText = 'position:absolute;top:32px;right:0;width:2px;height:38px;background:#D4537E;opacity:0.5';
+    s.appendChild(anchor);
+    var anchorH = document.createElement('div');
+    anchorH.style.cssText = 'position:absolute;top:32px;right:0;height:2px;width:100%;background:#D4537E;opacity:0.15';
+    s.appendChild(anchorH);
+
+    var dur = 3200;
+    var maxScroll = 240;
+    var startTs = null;
+
+    setStep('① la page va défiler — le FIXED ne doit pas bouger');
+    setTimeout(function() {
+      function frame(ts) {
+        if (!isPlaying) return;
+        if (!startTs) startTs = ts;
+        var p = Math.min((ts - startTs) / dur, 1);
+        var sc = ease(p) * maxScroll;
+        pageEls.forEach(function(el, i) {
+          var base = 32 + i*50;
+          var top = base - sc;
+          el.style.top = top + 'px';
+          el.style.opacity = (top < 30 || top > 270) ? '0.08' : '1';
+        });
+        fixEl.style.top = '34px';
+        setStep('scroll : ' + Math.round(sc) + 'px — FIXED : top reste 34px (viewport)');
+        if (p < 1) requestAnimationFrame(frame);
+        else { setStep('peu importe le scroll — fixed est toujours au même endroit dans la fenêtre'); stopAnim(); }
+      }
+      requestAnimationFrame(frame);
+    }, 700);
+  }
+};
+
+function stopAnim() {
+  isPlaying = false;
+  var btn = document.getElementById('play-btn');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M8 5v14l11-7z"/></svg> Rejouer l\'animation';
+}
+
+function playAnim() {
+  isPlaying = true;
+  document.getElementById('scene').innerHTML = '';
+  document.getElementById('step-label').textContent = '';
+  document.getElementById('win-label').textContent = 'navigateur — viewport';
+  var btn = document.getElementById('play-btn');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg> Animation en cours…';
+  ANIMS[current]();
+}
+
+function show(name) {
+  isPlaying = false;
+  current = name;
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelector('.t-'+name).classList.add('active');
+  var ib = document.getElementById('info-box');
+  ib.innerHTML = INFOS[name].info;
+  ib.className = 'info-box c-'+name;
+  document.getElementById('rule-box').innerHTML = INFOS[name].rule;
+  document.getElementById('scene').innerHTML = '';
+  document.getElementById('step-label').textContent = '';
+  document.getElementById('win-label').textContent = 'navigateur — viewport';
+  var btn = document.getElementById('play-btn');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px"><path d="M8 5v14l11-7z"/></svg> Lancer l\'animation';
+  ANIMS[name]();
+}
+
+show('static');
+</script>
+
+<footer>Méthode pédagogique "L'Appartement CSS" — position : static / relative / absolute / sticky / fixed</footer>
+</body>
+</html>
