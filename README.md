@@ -1,4 +1,4 @@
-# 🏠 L'Appartement CSS — Apprendre `position` en CSS
+L'Appartement CSS — Apprendre `position` en CSS
 
 > **Méthode pédagogique interactive avec animations** pour comprendre les valeurs de la propriété CSS `position` : `static`, `relative`, `absolute`, `sticky` et `fixed`.
 
@@ -76,12 +76,7 @@ None. The application runs directly in the browser, no installation required.
 
 ---
 
-## 🔗 Lien / Link
-
-👉 **[Ouvrir l'application / Open the app](https://ton-pseudo.github.io/appartement-css/)**
-
-> *(Remplace l'URL ci-dessus par ton lien GitHub Pages une fois déployé)*  
-> *(Replace the URL above with your GitHub Pages link once deployed)*
+e URL above with your GitHub Pages link once deployed)*
 
 ---
 
